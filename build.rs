@@ -57,11 +57,24 @@ fn main() {
         .include(lib.join("llhttp"))
         .include(root.join("csrc"))
         .define("NOHOLD", None)
-        .define("PLIST_210", None)
-        .define("PLIST_230", None)
         .define("OPENSSL_API_COMPAT", Some("0x10101000L"))
         .flag_if_supported("-w")
         .opt_level(2);
+
+    let plist_version: Vec<u32> = plist
+        .version
+        .split('.')
+        .map(|part| part.parse().unwrap_or(0))
+        .collect();
+    let plist_at_least = |major: u32, minor: u32| {
+        (plist_version.first().copied().unwrap_or(0), plist_version.get(1).copied().unwrap_or(0)) >= (major, minor)
+    };
+    if plist_at_least(2, 1) {
+        build.define("PLIST_210", None);
+    }
+    if plist_at_least(2, 3) {
+        build.define("PLIST_230", None);
+    }
 
     if target_os != "macos" {
         build
