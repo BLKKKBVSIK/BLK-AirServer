@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=BLK AirServer
+Comment=Show your iPhone, iPad, Mac or Android screen on this computer
+Exec=blk-airserver
+Icon=blk-airserver
+Categories=AudioVideo;Video;Network;
+Terminal=false

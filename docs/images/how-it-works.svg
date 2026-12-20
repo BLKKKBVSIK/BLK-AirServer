@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="470" viewBox="0 0 1280 470">
+  <defs>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4fb3ff"/>
+      <stop offset="1" stop-color="#8a5cff"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6f8cff"/>
+    </marker>
+    <style>
+      .t { font-family: -apple-system, Helvetica Neue, Arial, sans-serif; fill: #e8ecff; }
+      .s { font-family: -apple-system, Helvetica Neue, Arial, sans-serif; fill: #8f9bc4; }
+      .box { fill: #141a33; stroke: #2f3b70; stroke-width: 2; }
+      .hl { fill: #1a2350; stroke: url(#glow); stroke-width: 3; }
+      .line { stroke: #6f8cff; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1280" height="470" rx="24" fill="#0b0e1c"/>
+
+  <rect class="box" x="40" y="70" width="240" height="120" rx="18"/>
+  <text class="t" x="160" y="118" text-anchor="middle" font-size="24" font-weight="700">iPhone · iPad · Mac</text>
+  <text class="s" x="160" y="150" text-anchor="middle" font-size="17">Control Center →</text>
+  <text class="s" x="160" y="172" text-anchor="middle" font-size="17">Screen Mirroring</text>
+
+  <rect class="box" x="40" y="280" width="240" height="120" rx="18"/>
+  <text class="t" x="160" y="328" text-anchor="middle" font-size="24" font-weight="700">Android phone</text>
+  <text class="s" x="160" y="360" text-anchor="middle" font-size="17">USB debugging,</text>
+  <text class="s" x="160" y="382" text-anchor="middle" font-size="17">cable or Wi-Fi</text>
+
+  <path class="line" d="M 280 130 L 400 130"/>
+  <text class="s" x="340" y="118" text-anchor="middle" font-size="15">Wi-Fi</text>
+  <path class="line" d="M 280 340 L 400 340"/>
+  <text class="s" x="340" y="328" text-anchor="middle" font-size="15">ADB</text>
+
+  <rect class="hl" x="400" y="60" width="300" height="140" rx="18"/>
+  <text class="t" x="550" y="102" text-anchor="middle" font-size="22" font-weight="700">AirPlay receiver</text>
+  <text class="s" x="550" y="134" text-anchor="middle" font-size="16">discovery, pairing, PIN or password</text>
+  <text class="s" x="550" y="158" text-anchor="middle" font-size="16">and stream decryption</text>
+  <text class="s" x="550" y="182" text-anchor="middle" font-size="14">(UxPlay core)</text>
+
+  <rect class="hl" x="400" y="270" width="300" height="140" rx="18"/>
+  <text class="t" x="550" y="312" text-anchor="middle" font-size="22" font-weight="700">Android bridge</text>
+  <text class="s" x="550" y="344" text-anchor="middle" font-size="16">starts a tiny screen server on the</text>
+  <text class="s" x="550" y="368" text-anchor="middle" font-size="16">phone and reads video + sound</text>
+  <text class="s" x="550" y="392" text-anchor="middle" font-size="14">(scrcpy server)</text>
+
+  <path class="line" d="M 700 130 L 800 200"/>
+  <path class="line" d="M 700 340 L 800 270"/>
+
+  <rect class="box" x="800" y="150" width="190" height="170" rx="18"/>
+  <text class="t" x="895" y="200" text-anchor="middle" font-size="21" font-weight="700">Decoders</text>
+  <text class="s" x="895" y="232" text-anchor="middle" font-size="16">H.264 · hardware</text>
+  <text class="s" x="895" y="256" text-anchor="middle" font-size="16">ALAC · AAC</text>
+  <text class="s" x="895" y="280" text-anchor="middle" font-size="16">PCM audio</text>
+
+  <path class="line" d="M 990 235 L 1060 235"/>
+
+  <rect class="hl" x="1060" y="110" width="190" height="250" rx="18"/>
+  <text class="t" x="1155" y="160" text-anchor="middle" font-size="22" font-weight="700">BLK AirServer</text>
+  <text class="s" x="1155" y="196" text-anchor="middle" font-size="16">live window</text>
+  <text class="s" x="1155" y="222" text-anchor="middle" font-size="16">fullscreen</text>
+  <text class="s" x="1155" y="248" text-anchor="middle" font-size="16">sound</text>
+  <text class="s" x="1155" y="274" text-anchor="middle" font-size="16">record to MP4</text>
+  <text class="s" x="1155" y="300" text-anchor="middle" font-size="16">screenshots</text>
+  <text class="s" x="1155" y="326" text-anchor="middle" font-size="16">several devices</text>
+
+  <text class="s" x="640" y="450" text-anchor="middle" font-size="15">Everything stays on your local network. Nothing goes through the internet.</text>
+</svg>
