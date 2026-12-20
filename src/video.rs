@@ -246,6 +246,7 @@ fn decode_loop(source: SourceId, rx: Receiver<VideoMsg>, shared: SharedState, re
     log_event(&shared, format!("Video decoder: {}", decoder.name()));
     let mut version = 0u64;
     let mut stats = Stats::new();
+    #[cfg_attr(not(target_os = "macos"), allow(unused_variables, unused_assignments))]
     let mut consecutive_errors = 0u32;
     let mut backlog_warned = false;
     let mut dump = open_dump(&source);
