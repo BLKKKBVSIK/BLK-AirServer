@@ -74,6 +74,7 @@ impl App {
         };
         app.start_airplay();
         spawn_adb_watcher(Arc::clone(&app.shared));
+        spawn_firewall_watcher(Arc::clone(&app.shared));
         app
     }
 
@@ -286,6 +287,32 @@ fn spawn_adb_watcher(shared: SharedState) {
             std::thread::sleep(Duration::from_secs(3));
         })
         .expect("spawn adb watcher");
+}
+
+/// Checks every few seconds whether a firewall blocks phones, so the warning
+/// appears at startup and goes away once the firewall is fixed.
+fn spawn_firewall_watcher(shared: SharedState) {
+    std::thread::Builder::new()
+        .name("firewall-watcher".into())
+        .spawn(move || loop {
+            let warning = crate::firewall::check();
+            let changed = shared
+                .lock()
+                .map(|mut s| {
+                    let changed = s.firewall != warning;
+                    s.firewall = warning.clone();
+                    changed
+                })
+                .unwrap_or(false);
+            if changed {
+                match &warning {
+                    Some(w) => log_event(&shared, format!("{}. To fix it, run: {}", w.message(), w.command)),
+                    None => log_event(&shared, "The firewall now lets devices on your network connect"),
+                }
+            }
+            std::thread::sleep(Duration::from_secs(10));
+        })
+        .expect("spawn firewall watcher");
 }
 
 fn fmt_time(secs: f64) -> String {
@@ -568,7 +595,8 @@ impl eframe::App for App {
 }
 
 impl App {
-    fn idle_ui(&self, ui: &mut egui::Ui, airplay: &crate::state::AirPlayStatus, pending_streams: usize) {
+    fn idle_ui(&mut self, ui: &mut egui::Ui, airplay: &crate::state::AirPlayStatus, pending_streams: usize) {
+        let firewall = self.shared.lock().ok().and_then(|s| s.firewall.clone());
         ui.vertical_centered(|ui| {
             ui.add_space((ui.available_height() * 0.18).max(20.0));
             ui.label(RichText::new("Waiting for a device").size(28.0).strong().color(Color32::WHITE));
@@ -580,6 +608,28 @@ impl App {
                 ui.label(RichText::new(err).color(Color32::LIGHT_RED));
             } else {
                 ui.label(RichText::new(format!("This computer appears as \"{}\"", name)).color(Color32::GRAY));
+            }
+            if let Some(warning) = &firewall {
+                ui.add_space(16.0);
+                egui::Frame::default()
+                    .fill(Color32::from_rgb(60, 45, 10))
+                    .rounding(8.0)
+                    .inner_margin(12.0)
+                    .show(ui, |ui| {
+                        ui.set_max_width(560.0);
+                        ui.vertical_centered(|ui| {
+                            ui.label(RichText::new(warning.message()).color(Color32::from_rgb(255, 200, 90)));
+                            ui.add_space(4.0);
+                            ui.label("Let your network in by running this in a terminal:");
+                            ui.add_space(4.0);
+                            ui.label(RichText::new(&warning.command).monospace().color(Color32::WHITE));
+                            ui.add_space(6.0);
+                            if ui.button("Copy command").clicked() {
+                                ui.ctx().copy_text(warning.command.clone());
+                                self.show_toast("Command copied");
+                            }
+                        });
+                    });
             }
             ui.add_space(28.0);
             ui.columns(2, |cols| {

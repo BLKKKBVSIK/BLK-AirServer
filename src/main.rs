@@ -4,6 +4,7 @@ mod android;
 mod avdec;
 mod audio;
 mod config;
+mod firewall;
 mod recorder;
 mod state;
 mod ui;

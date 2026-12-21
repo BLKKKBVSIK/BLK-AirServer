@@ -46,6 +46,7 @@ Commercial receivers do this well but cost money and are closed. BLK AirServer a
    ./BLK-AirServer-*.AppImage
    ```
 3. Phones find the computer through Avahi. Most desktop Linux systems already run it; if not, install `avahi-daemon`.
+4. If your distribution has a firewall turned on (CachyOS, Fedora, openSUSE, or Ubuntu with UFW), the iPhone sees the computer but cannot connect. The app detects this and shows the command that lets your local network in, such as `sudo ufw allow from 192.168.1.0/24`.
 
 ### Mirror an iPhone, iPad or Mac
 
