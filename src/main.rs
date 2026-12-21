@@ -1,5 +1,7 @@
 mod airplay;
 mod android;
+#[cfg(not(target_os = "macos"))]
+mod avdec;
 mod audio;
 mod config;
 mod recorder;

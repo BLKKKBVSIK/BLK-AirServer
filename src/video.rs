@@ -3,10 +3,12 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{unbounded, Receiver, Sender};
-use eframe::egui::{Color32, ColorImage};
-use openh264::decoder::Decoder;
-use openh264::formats::YUVSource;
-use openh264::nal_units;
+use eframe::egui::ColorImage;
+#[cfg(target_os = "macos")]
+use eframe::egui::Color32;
+#[cfg(target_os = "macos")]
+use openh264::{decoder::Decoder, formats::YUVSource, nal_units};
+#[cfg(target_os = "macos")]
 use rayon::prelude::*;
 
 use crate::recorder::RecorderHub;
@@ -96,6 +98,7 @@ impl Drop for VideoPipeline {
     }
 }
 
+#[cfg(target_os = "macos")]
 #[derive(Clone, Copy)]
 struct Matrix {
     rv: i32,
@@ -104,9 +107,12 @@ struct Matrix {
     bu: i32,
 }
 
+#[cfg(target_os = "macos")]
 const BT601: Matrix = Matrix { rv: 409, gu: 100, gv: 208, bu: 516 };
+#[cfg(target_os = "macos")]
 const BT709: Matrix = Matrix { rv: 459, gu: 55, gv: 136, bu: 541 };
 
+#[cfg(target_os = "macos")]
 fn matrix_for(height: usize, width: usize) -> Matrix {
     if width.max(height) >= 1280 || width.min(height) >= 720 {
         BT709
@@ -115,11 +121,13 @@ fn matrix_for(height: usize, width: usize) -> Matrix {
     }
 }
 
+#[cfg(target_os = "macos")]
 #[inline]
 fn clamp(v: i32) -> u8 {
     v.clamp(0, 255) as u8
 }
 
+#[cfg(target_os = "macos")]
 pub fn yuv_to_color_image(yuv: &impl YUVSource) -> ColorImage {
     let (w, h) = yuv.dimensions();
     let (sy, su, sv) = yuv.strides();
@@ -158,7 +166,10 @@ pub enum Decoded {
 enum FrameDecoder {
     #[cfg(target_os = "macos")]
     Hardware(crate::vt::VtDecoder),
+    #[cfg(target_os = "macos")]
     Software(Decoder),
+    #[cfg(not(target_os = "macos"))]
+    Software(crate::avdec::AvDecoder),
 }
 
 impl FrameDecoder {
@@ -168,14 +179,20 @@ impl FrameDecoder {
             return Some(FrameDecoder::Hardware(crate::vt::VtDecoder::new()));
         }
         let _ = prefer_hardware;
-        Decoder::new().ok().map(FrameDecoder::Software)
+        #[cfg(target_os = "macos")]
+        return Decoder::new().ok().map(FrameDecoder::Software);
+        #[cfg(not(target_os = "macos"))]
+        return crate::avdec::AvDecoder::new().map(FrameDecoder::Software);
     }
 
     fn name(&self) -> &'static str {
         match self {
             #[cfg(target_os = "macos")]
             FrameDecoder::Hardware(_) => "VideoToolbox (hardware)",
+            #[cfg(target_os = "macos")]
             FrameDecoder::Software(_) => "OpenH264 (software)",
+            #[cfg(not(target_os = "macos"))]
+            FrameDecoder::Software(_) => "FFmpeg (software)",
         }
     }
 
@@ -186,6 +203,12 @@ impl FrameDecoder {
                 Ok(d) => (vec![d], Vec::new()),
                 Err(e) => (Vec::new(), vec![e]),
             },
+            #[cfg(not(target_os = "macos"))]
+            FrameDecoder::Software(dec) => {
+                let (frames, error) = dec.decode(data, convert);
+                (frames.into_iter().map(Decoded::Frame).collect(), error.into_iter().collect())
+            }
+            #[cfg(target_os = "macos")]
             FrameDecoder::Software(dec) => {
                 let mut out = Vec::new();
                 let mut errors = Vec::new();
@@ -415,14 +438,44 @@ mod tests {
         out.status.success().then_some(out.stdout)
     }
 
+    /// Splits an Annex B stream into access units the way AirPlay sends them:
+    /// parameter sets travel with the next picture, one picture per packet.
+    fn access_units(stream: &[u8]) -> Vec<Vec<u8>> {
+        let mut units = Vec::new();
+        let mut current = Vec::new();
+        for nal in openh264::nal_units(stream) {
+            current.extend_from_slice(nal);
+            let start = if nal.starts_with(&[0, 0, 1]) { 3 } else { 4 };
+            if matches!(nal.get(start).map(|h| h & 0x1f), Some(1 | 5)) {
+                units.push(std::mem::take(&mut current));
+            }
+        }
+        units
+    }
+
+    fn decode_all(stream: &[u8]) -> (usize, usize, Option<ColorImage>) {
+        let mut decoder = FrameDecoder::new(false).expect("software decoder");
+        let (mut frames, mut errors, mut last) = (0, 0, None);
+        for unit in access_units(stream) {
+            let (outputs, errs) = decoder.decode(&unit, true);
+            errors += errs.len();
+            for out in outputs {
+                if let Decoded::Frame(img) = out {
+                    frames += 1;
+                    last = img.or(last);
+                }
+            }
+        }
+        (frames, errors, last)
+    }
+
     #[test]
     fn decodes_low_latency_h264_into_color_images() {
         let Some(stream) = encode("590x1278", &[]) else { return };
         let shared = new_shared_state();
         let pipeline = VideoPipeline::start(SourceId::AirPlay, "test".into(), Arc::clone(&shared), RecorderHub::default());
-        let frames: Vec<&[u8]> = nal_units(&stream).collect();
-        for chunk in frames.chunks(4) {
-            pipeline.push(&chunk.concat());
+        for unit in access_units(&stream) {
+            pipeline.push(&unit);
             std::thread::sleep(Duration::from_millis(2));
         }
         let deadline = Instant::now() + Duration::from_secs(10);
@@ -441,18 +494,27 @@ mod tests {
         let Some(stream) = encode("1280x720", &["-vf", "drawbox=x=0:y=0:w=640:h=720:color=red:t=fill,drawbox=x=640:y=0:w=640:h=720:color=white:t=fill"]) else {
             return;
         };
-        let mut dec = Decoder::new().unwrap();
-        let mut img = None;
-        for nal in nal_units(&stream) {
-            if let Ok(Some(yuv)) = dec.decode(nal) {
-                img = Some(yuv_to_color_image(&yuv));
-                break;
-            }
-        }
+        let (_, errors, img) = decode_all(&stream);
+        assert_eq!(errors, 0);
         let img = img.expect("decoded frame");
         let red = img.pixels[360 * 1280 + 320];
         let white = img.pixels[360 * 1280 + 960];
         assert!(red.r() > 230 && red.g() < 30 && red.b() < 30, "{:?}", red);
         assert!(white.r() > 240 && white.g() > 240 && white.b() > 240, "{:?}", white);
+    }
+
+    /// Replays a saved mirroring session, such as the `last-airplay.h264` that
+    /// the app writes to its data folder:
+    /// `BLK_H264_SAMPLE=path cargo test --release -- --ignored replays_saved_session`
+    #[test]
+    #[ignore]
+    fn replays_saved_session() {
+        let path = std::env::var("BLK_H264_SAMPLE").expect("set BLK_H264_SAMPLE to a raw H.264 file");
+        let stream = std::fs::read(&path).expect("read sample");
+        let units = access_units(&stream).len();
+        let (frames, errors, _) = decode_all(&stream);
+        eprintln!("{}: {} pictures, {} decoded, {} errors", path, units, frames, errors);
+        assert_eq!(errors, 0);
+        assert_eq!(frames, units);
     }
 }

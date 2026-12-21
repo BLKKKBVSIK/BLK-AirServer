@@ -24,6 +24,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential pkg-config libssl-dev libplist-dev \
             libavahi-compat-libdnssd-dev libasound2-dev libxkbcommon-dev libgl1-mesa-dev \
+            libavcodec-dev libswscale-dev \
             librsvg2-bin libfuse2 file
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
