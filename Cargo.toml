@@ -1,6 +1,6 @@
 [package]
 name = "blk-airserver"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 description = "BLK AirServer: show iPhone, iPad, Mac and Android screens on your computer"
 repository = "https://github.com/BLKKKBVSIK/BLK-AirServer"
@@ -19,11 +19,14 @@ fdk-aac = "0.8"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 mac_address = "1.1"
 openh264 = "0.9"
-rayon = "1.10"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Colour conversion for the macOS decoders; Linux converts with libswscale.
+rayon = "1.10"
 
 [build-dependencies]
 cc = "1.2"

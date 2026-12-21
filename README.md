@@ -46,6 +46,7 @@ Commercial receivers do this well but cost money and are closed. BLK AirServer a
    ./BLK-AirServer-*.AppImage
    ```
 3. Phones find the computer through Avahi. Most desktop Linux systems already run it; if not, install `avahi-daemon`.
+4. If your distribution has a firewall turned on (CachyOS, Fedora, openSUSE, or Ubuntu with UFW), the iPhone sees the computer but cannot connect. The app detects this and shows the command that lets your local network in, such as `sudo ufw allow from 192.168.1.0/24`.
 
 ### Mirror an iPhone, iPad or Mac
 
@@ -85,7 +86,7 @@ You can ask your coding agent to do any of these steps for you.
 
 - **AirPlay:** the receiver announces itself on the network with Bonjour, like an Apple TV would. It handles pairing and the encrypted stream with the protocol core from [UxPlay](https://github.com/FDH2/UxPlay) (`vendor/uxplay`), connected to the app by a small C bridge (`csrc/airplay_bridge.c`).
 - **Android:** the app uses `adb` to start [scrcpy](https://github.com/Genymobile/scrcpy)'s small screen server on the phone, then reads its video and sound directly.
-- **Decoding:** video is decoded by the Mac's hardware (VideoToolbox), with OpenH264 as the fallback and the Linux decoder. Audio is decoded with ALAC and fdk-aac and played through a low-latency mixer.
+- **Decoding:** video is decoded by the Mac's hardware (VideoToolbox), with OpenH264 as the fallback. On Linux it is decoded by FFmpeg's libavcodec (`csrc/h264_decoder.c`), which handles the long-term reference frames iPhones send. Audio is decoded with ALAC and fdk-aac and played through a low-latency mixer.
 - **Interface:** written in Rust with [egui](https://github.com/emilk/egui).
 
 | Folder | What's inside |
@@ -115,13 +116,21 @@ The last command creates the `.dmg` in `dist/`.
 
 ```bash
 sudo apt install build-essential pkg-config libssl-dev libplist-dev \
-  libavahi-compat-libdnssd-dev libasound2-dev libxkbcommon-dev libgl1-mesa-dev
+  libavahi-compat-libdnssd-dev libasound2-dev libxkbcommon-dev libgl1-mesa-dev \
+  libavcodec-dev libswscale-dev
+cargo run --release
+```
+
+**Linux (Arch, CachyOS)**
+
+```bash
+sudo pacman -S base-devel pkgconf openssl libplist avahi alsa-lib libxkbcommon mesa ffmpeg
 cargo run --release
 ```
 
 Releases are built by GitHub Actions (`.github/workflows/release.yml`) when a version tag is pushed.
 
-**Troubleshooting:** open the **Log** panel in the app. Set `AIRPLAY_DEBUG=1` for protocol-level logs. The raw video of the last session is saved in the app's data folder (`~/Library/Application Support/blk-airserver/` on macOS), so a freeze can be replayed and diagnosed.
+**Troubleshooting:** open the **Log** panel in the app. Set `AIRPLAY_DEBUG=1` for protocol-level logs. The raw video of the last session is saved in the app's data folder (`~/Library/Application Support/blk-airserver/` on macOS), so a freeze can be replayed and diagnosed: `BLK_H264_SAMPLE=<file> cargo test --release -- --ignored replays_saved_session`. On Linux that folder is `~/.local/share/blk-airserver/`.
 
 ## Roadmap
 

@@ -105,6 +105,26 @@ fn main() {
     build.file(root.join("csrc/airplay_bridge.c"));
     build.compile("airplay_core");
 
+    if target_os != "macos" {
+        // Software H.264 decoding on Linux goes through libavcodec (see
+        // csrc/h264_decoder.c for why OpenH264 is not enough).
+        // The libraries are probed without cargo metadata first, so that
+        // the static shim comes before them on the linker command line.
+        let ffmpeg = ["libavcodec", "libavutil", "libswscale"];
+        let mut decoder = cc::Build::new();
+        decoder.include(root.join("csrc")).opt_level(2);
+        for name in ffmpeg {
+            for path in probe(name, &[], true).include_paths {
+                decoder.include(path);
+            }
+        }
+        decoder.file(root.join("csrc/h264_decoder.c"));
+        decoder.compile("blk_h264");
+        for name in ffmpeg {
+            probe(name, &[], false);
+        }
+    }
+
     if target_os == "macos" {
         for (lib, name) in [(&openssl, "crypto"), (&plist, "plist-2.0")] {
             let dir = lib

@@ -98,6 +98,8 @@ pub struct AppState {
     pub airplay: AirPlayStatus,
     pub android: AndroidStatus,
     pub streams: BTreeMap<SourceId, StreamInfo>,
+    /// Set when a firewall would stop phones from connecting.
+    pub firewall: Option<crate::firewall::FirewallWarning>,
 }
 
 impl AppState {
